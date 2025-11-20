@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+
+<script>
+class Circle {
+    constructor(radius = 0) {
+        this._radius = radius;
+    }
+    get radius() { return this._radius; }
+    set radius(val) {
+        val = Number(val);
+        if (isNaN(val) || val < 0) throw new Error("Радіус повинен бути додатнім числом");
+        this._radius = val;
+    }
+    get diameter() { return this._radius * 2; }
+    area() { return Math.PI * this._radius ** 2; }
+    circumference() { return 2 * Math.PI * this._radius; }
+}
+
+const c = new Circle(10);
+let circleDemoHTML = `
+<h2>Завдання 1 — Клас Circle</h2>
+<p>Радіус: ${c.radius}</p>
+<p>Діаметр: ${c.diameter}</p>
+<p>Площа: ${c.area().toFixed(2)}</p>
+<p>Довжина кола: ${c.circumference().toFixed(2)}</p>
+`;
+
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+class HtmlElement {
+    constructor(tagName, isSelfClosing = false, textContent = "") {
+        this.tag = tagName;
+        this.isSelfClosing = isSelfClosing;
+        this.textContent = textContent;
+        this.attributes = [];
+        this.styles = [];
+        this.children = [];
+    }
+
+    setAttribute(name, value) {
+        const found = this.attributes.find(a => a.name === name);
+        if (found) found.value = value;
+        else this.attributes.push({ name, value });
+    }
+
+    setStyle(name, value) {
+        const found = this.styles.find(s => s.name === name);
+        if (found) found.value = value;
+        else this.styles.push({ name, value });
+    }
+
+    appendChild(elem) { this.children.push(elem); }
+    prependChild(elem) { this.children.unshift(elem); }
+
+    getHtml() {
+        let attrs = this.attributes.map(a => ` ${a.name}="${escapeHtml(a.value)}"`).join("");
+        let style = this.styles.length
+            ? ` style="${this.styles.map(s => `${s.name}:${s.value};`).join(" ")}"`
+            : "";
+
+        if (this.isSelfClosing) return `<${this.tag}${attrs}${style} />`;
+
+        let inner = escapeHtml(this.textContent);
+        this.children.forEach(ch => inner += ch.getHtml());
+
+        return `<${this.tag}${attrs}${style}>${inner}</${this.tag}>`;
+    }
+}
+
+
+const wrapper1 = new HtmlElement("div", false, "");
+wrapper1.setAttribute("id", "wrapper1");
+
+const block1 = new HtmlElement("div");
+block1.setAttribute("class", "block");
+
+const h = new HtmlElement("h3", false, "Заголовок блоку");
+const p = new HtmlElement("p", false, "Це демонстраційний текст усередині блоку.");
+
+block1.appendChild(h);
+block1.appendChild(p);
+wrapper1.appendChild(block1);
+
+let task2HTML = `
+<h2>Завдання 2 — HtmlElement</h2>
+${wrapper1.getHtml()}
+`;
+
+class CssClass {
+    constructor(className) {
+        this.className = className;
+        this.styles = [];
+    }
+
+    setStyle(name, value) {
+        const found = this.styles.find(s => s.name === name);
+        if (found) found.value = value;
+        else this.styles.push({ name, value });
+    }
+
+    removeStyle(name) {
+        this.styles = this.styles.filter(s => s.name !== name);
+    }
+
+    getCss() {
+        let body = this.styles.map(s => `  ${s.name}: ${s.value};`).join("\n");
+        return `.${this.className} {\n${body}\n}`;
+    }
+}
+
+class HtmlBlock {
+    constructor(rootElement) {
+        this.root = rootElement;
+        this.css = [];
+    }
+
+    addCssClass(cssClass) {
+        this.css.push(cssClass);
+    }
+
+    getCode() {
+        let cssCode = this.css.map(c => c.getCss()).join("\n\n");
+        return `<style>\n${cssCode}\n</style>\n` + this.root.getHtml();
+    }
+}
+
+const root = new HtmlElement("div");
+root.setAttribute("class", "container");
+
+const title = new HtmlElement("h2", false, "HtmlBlock");
+const text = new HtmlElement("p", false, "Це приклад блоку, згенерованого за допомогою HtmlBlock.");
+root.appendChild(title);
+root.appendChild(text);
+
+const styleContainer = new CssClass("container");
+styleContainer.setStyle("border", "2px solid black");
+styleContainer.setStyle("padding", "15px");
+styleContainer.setStyle("width", "350px");
+styleContainer.setStyle("margin", "15px 0");
+
+const htmlBlock = new HtmlBlock(root);
+htmlBlock.addCssClass(styleContainer);
+
+let blockCode = htmlBlock.getCode();
+
+
+document.write(circleDemoHTML);
+document.write("<hr>");
+document.write(task2HTML);
+document.write("<hr>");
+document.write("<h2>HtmlBlock</h2>");
+document.write(blockCode);
+
+</script>
+
+</body>
+</html>
